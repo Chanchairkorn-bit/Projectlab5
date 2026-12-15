@@ -1,0 +1,52 @@
+============================================================================
+ Projectlab5 - JFET Analyzer  |  ENG29 2121 Lab 05
+ N-channel JFET DC analysis: Shockley transfer + gate-bias Q-point
+============================================================================
+
+[1] INPUTS
+  IDSS = 8 mA        = 0.008 A
+  VP   = -4 V        = -4 V
+  VDD  = 15 V        = 15 V
+  RD   = 2 kohm      = 2000 ohm
+  RS   = 1 kohm      = 1000 ohm
+  RG   = 1 Mohm      = 1e+06 ohm
+  VGG  = 0 V         = 0 V
+  Note: IG ~ 0 A, so RG drops no voltage and does not move the Q-point.
+  VGG = 0 V -> pure self-bias (VG = 0 V, VGS = -ID*RS).
+
+[2] Q-POINT (quiescent operating point)
+  VGSQ = -2.000 V
+  IDQ  = 2.000 mA
+  VDSQ = 9.000 V
+  VD   = 11.00 V
+  VS   = 2.000 V
+  VDS(sat,min) = VGSQ - VP = -2 V - (-4 V) = 2.000 V
+
+[3] REGION STATUS
+  Region: SATURATION
+  Check : VDS = 9 V >= VDS(sat,min) = 2 V -> PASS
+  Verdict: Shockley model APPLICABLE for this Q-point.
+
+[4] NUMERICAL RESIDUALS (should be ~ 0)
+  r1 = IDQ - IDSS(1 - VGSQ/VP)^2 = 0 A
+  r2 = VGSQ + VGG + IDQ*RS       = 0 V
+  Bisection: 43 iterations, final bracket width 9.09e-16 A
+
+[5] WARNINGS
+  none
+
+[6] MODEL LIMITATIONS
+  - Valid only for VP <= VGS <= 0 V and VDS >= VGS - VP (saturation region).
+  - VGS <= VP -> cutoff (ID = 0). VGS > 0 V (forward gate bias) -> out of scope.
+  - If VDS < VGS - VP the device is in the ohmic/triode region and ID also depends on VDS.
+  - No channel-length modulation (lambda), no gate leakage (IGSS), no breakdown
+  -   (V(BR)GSS), no junction capacitances (Ciss, Crss): not for high-frequency use.
+  - IDSS and VP vary widely between devices of the same part number; one value is an estimate.
+  - Temperature drift is ignored: IDSS falls and |VP| shifts as temperature rises.
+  - RG carries no DC gate current, so RG does not change the Q-point (it only sets VG).
+  - Self-bias can only produce VGS <= 0 V; a stable Q-point may need another bias topology.
+
+[7] OUTPUT FILES
+  outputs\transfer_curve.png
+  outputs\transfer_curve.csv
+  outputs\report.txt
