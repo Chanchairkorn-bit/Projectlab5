@@ -1,4 +1,4 @@
-# jfet-analyzer
+# Projectlab5 — JFET Analyzer
 
 ENG29 2121 · Lab 05 — Individual JFET Project
 N-channel JFET transfer characteristic (Shockley model) and DC self-bias.
