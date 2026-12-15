@@ -264,6 +264,6 @@ V<sub>GG</sub> ≥ 0, R<sub>S</sub> ≥ 0 และ f(0) > 0, f(I<sub>DSS</sub>)
 
 > **Design reviewed and approved by me**
 >
-> ชื่อ: ______________________________  วันที่: ______________
+> ชื่อ: นาย ชาญไชยกรณ์ คานกลาง  วันที่: 15/12/2026
 >
 > _(นักศึกษาเซ็น/ยืนยันด้วยตนเองหลังอ่าน FR, NFR, Acceptance Criteria และ I/O Contract ข้างต้น)_
