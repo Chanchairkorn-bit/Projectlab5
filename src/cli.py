@@ -35,7 +35,7 @@ RESISTANCE_CHOICES = ["ohm", "kohm", "mohm"]
 
 CURRENT_LABEL_TEXT = {"a": "A", "ma": "mA", "ua": "uA"}
 VOLTAGE_LABEL_TEXT = {"v": "V", "mv": "mV"}
-RESISTANCE_LABEL_TEXT = {"ohm": "ohm", "kohm": "kohm", "mohm": "Mohm"}
+RESISTANCE_LABEL_TEXT = {"ohm": "ohm", "kohm": "kohm", "mohm": "mohm"}
 
 
 def _force_utf8() -> None:

@@ -13,7 +13,7 @@ RESISTANCE_UNITS = {"ohm": 1.0, "kohm": 1e3, "mohm": 1e6}
 
 CURRENT_LABELS = {"a": "A", "ma": "mA", "ua": "uA"}
 VOLTAGE_LABELS = {"v": "V", "mv": "mV"}
-RESISTANCE_LABELS = {"ohm": "ohm", "kohm": "kohm", "mohm": "Mohm"}
+RESISTANCE_LABELS = {"ohm": "ohm", "kohm": "kohm", "mohm": "mohm"}
 
 
 class UnitError(ValueError):

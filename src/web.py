@@ -156,7 +156,7 @@ def _form(form: dict[str, str]) -> str:
       {_field("rd", "RD", form, ">= 0")}
       {_field("rs", "RS", form, "0 = fixed bias")}
       {_field("rg", "RG", form, "no DC effect")}
-      {_field("vgg", "VGG", form, "0 = self-bias")}
+      {_field("vgg", "VGS", form, "-2 V, 0 = self-bias")}
     </div>
     <div class="actions">
       <button type="submit">Analyze Q-point</button>
@@ -316,10 +316,19 @@ def _solve_form(form: dict[str, str]) -> tuple[int, str]:
         rd = to_si(_parse_float(merged, "rd", "RD"), merged["rd_unit"], RESISTANCE_UNITS, "RD")
         rs = to_si(_parse_float(merged, "rs", "RS"), merged["rs_unit"], RESISTANCE_UNITS, "RS")
         rg = to_si(_parse_float(merged, "rg", "RG"), merged["rg_unit"], RESISTANCE_UNITS, "RG")
-        vgg = to_si(_parse_float(merged, "vgg", "VGG"), merged["vgg_unit"], VOLTAGE_UNITS, "VGG")
+        vgs_bias = to_si(_parse_float(merged, "vgg", "VGS"), merged["vgg_unit"], VOLTAGE_UNITS, "VGS")
+        # The form field is labelled VGS (negative in the textbook circuit); the
+        # solver takes the gate-battery magnitude VGG, so either sign is accepted.
+        vgg = abs(vgs_bias)
 
         jfet = JFET(idss=idss, vp=vp)
         result = solve(jfet, vdd, rd, rs, vgg)
+        if vgg > 0.0 and rs > 0.0:
+            result.warnings.append(
+                f"W7  RS > 0 ohm: the VGS field acts as the gate bias VGG = {vgg:g} V, so the "
+                f"actual operating point is VGS = {result.vgsq:.4g} V "
+                "(VGS = -VGG - ID*RS is solved, not entered)."
+            )
     except (ModelError, UnitError) as exc:
         return 400, _page(merged, error=str(exc))
 
