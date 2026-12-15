@@ -192,6 +192,7 @@ Saturation  VDS ≥ VGS − VP
 - [`docs/ideas.md`](docs/ideas.md) — ไอเดียก่อนใช้ AI, AI Review R1–R14, การตัดสินใจของนักศึกษา
 - [`docs/design.md`](docs/design.md) — Problem, FR/NFR, Acceptance Criteria, I/O Contract, Architecture
 - [`docs/validation.md`](docs/validation.md) — J1–J7 (Input → Expected → Observed → PASS/FAIL)
+- [`docs/submission.md`](docs/submission.md) — checklist ส่งงาน Step 0–8 + URL/SHA + หลักฐานรันจริง
 
 ---
 
