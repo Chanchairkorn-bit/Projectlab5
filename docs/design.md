@@ -34,6 +34,7 @@ Q-point ของวงจรไบแอส แล้ว **ตรวจย่�
 | S5 | Q-point, แรงดันทุกโหนด, การตรวจย่าน, residual, คำเตือน |
 | S6 | CLI (argparse) + กราฟ PNG + ตาราง CSV + รายงานข้อความ |
 | S7 | Validation J1–J7 เทียบกับการคำนวณมือ |
+| S8 | (ไม่บังคับ) หน้าเว็บ local เพื่อดูผลแบบกราฟิก ใช้ `http.server` ของ stdlib ไม่เพิ่ม dependency |
 
 ### 2.2 Out of scope (จงใจไม่ทำ)
 
@@ -44,7 +45,7 @@ Q-point ของวงจรไบแอส แล้ว **ตรวจย่�
 | O3 | Channel-length modulation (λ), I<sub>GSS</sub>, breakdown, C<sub>iss</sub>/C<sub>rss</sub> | เกินแบบจำลองพื้นฐาน (ระบุเป็นข้อจำกัดแทน) |
 | O4 | อุณหภูมิ, การกระจายของ I<sub>DSS</sub>/V<sub>P</sub> ระหว่างอุปกรณ์ | ระบุเป็นข้อจำกัด ไม่จำลอง |
 | O5 | Voltage-divider bias / การออกแบบไบแอสอัตโนมัติ | ใบงานกำหนด Self-Bias |
-| O6 | ngspice, Flask, Web UI, GUI, Playwright, Jupyter | ไม่อยู่ใน scope ของ Lab 05 |
+| O6 | ngspice, Flask framework, Playwright, Jupyter, GUI | ไม่อยู่ใน scope; หน้าเว็บ (ถ้าใช้) เป็น `http.server` ล้วนและไม่บังคับ |
 | O7 | ดึง datasheet อัตโนมัติ / ต่อฮาร์ดแวร์วัดจริง | ไม่เกี่ยวกับ rubric และเพิ่ม dependency |
 
 ---
@@ -65,6 +66,7 @@ Q-point ของวงจรไบแอส แล้ว **ตรวจย่�
 | **FR10** | แสดงสมการที่ใช้, สมมติฐาน และรายการข้อจำกัดของแบบจำลองท้ายผลลัพธ์ทุกครั้ง | ทุกการรัน |
 | **FR11** | มีคำสั่ง `selftest` รัน J1–J7 เทียบกับการคำนวณมือและสรุป PASS/FAIL | `py run.py selftest` |
 | **FR12** | บันทึกผลลง `outputs/` (report.txt, transfer_curve.csv, transfer_curve.png) เพื่อให้ตรวจย้อนหลังได้ | ทุกการรัน |
+| **FR13** | (ไม่บังคับ) หน้าเว็บ local แสดงกราฟ Q-point region และคำเตือนชุดเดียวกับ CLI โดยไม่เพิ่ม dependency | `py run.py web` |
 
 ---
 
@@ -176,6 +178,10 @@ Q-point ของวงจรไบแอส แล้ว **ตรวจย่�
 **Data flow (สั้น ๆ):** CLI → แปลงหน่วยเป็น SI → สร้าง `JFET` → `solve()` หา Q-point + ตรวจย่าน
 → `report`/`plot` แปลงกลับเป็นหน่วยที่ผู้ใช้เลือก → เขียน `outputs/`
 
+**Optional web preview:** `src/web.py` (`py run.py web`) เรียก `bias.solve()` และ
+`plot.save_transfer_plot()` ชุดเดียวกับ CLI แล้ว render เป็น HTML ด้วย `http.server` ของ stdlib
+จึงไม่เพิ่ม dependency และผลลัพธ์ตรงกับ CLI เสมอ
+
 | โมดูล | หน้าที่ | ไม่ทำอะไร |
 |---|---|---|
 | `units.py` | แปลงหน่วย, format ตัวเลข | ไม่คำนวณไฟฟ้า |
@@ -184,6 +190,7 @@ Q-point ของวงจรไบแอส แล้ว **ตรวจย่�
 | `report.py` | ข้อความรายงาน + CSV | ไม่แก้ค่าที่คำนวณแล้ว |
 | `plot.py` | กราฟ PNG (headless) | ไม่คำนวณ Q-point เอง |
 | `cli.py` | argparse, unit flags, เขียนไฟล์, exit code | ไม่มีสมการทางไฟฟ้า |
+| `web.py` | (ไม่บังคับ) หน้าเว็บ local เรียก `solve()` + `save_transfer_plot()` ชุดเดิม | ไม่คำนวณไฟฟ้าใหม่เอง |
 | `cases.py` | J1–J7 (expected จากมือ vs observed) | ไม่ผูกกับ CLI |
 
 ---

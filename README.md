@@ -129,6 +129,24 @@ py -m unittest discover -s tests    # 15 tests OK
 
 ---
 
+## เว็บ UI (ไม่บังคับ)
+
+Lab 05 ไม่ได้บังคับให้ทำเว็บ — CLI คือสิ่งที่ใช้ให้คะแนน แต่มีหน้าเว็บให้ดูผลแบบกราฟิกได้โดย
+**ไม่เพิ่ม dependency** (ใช้ `http.server` ของ Python มาตรฐาน)
+
+```powershell
+py run.py web --port 8000
+```
+
+แล้วเปิด <http://127.0.0.1:8000/> — กรอกค่าพารามิเตอร์แล้วกด **Analyze Q-point**
+จะเห็นกราฟ, Q-point, สถานะย่าน, residual และคำเตือน W1–W6 ในหน้าเดียว
+(ปุ่มดาวน์โหลด CSV อยู่ในหน้าเดียวกัน)
+
+> หน้าเว็บเรียกใช้ `solve()` / `save_transfer_plot()` ชุดเดียวกับ CLI ผลจึงตรงกันเสมอ
+> และไม่ต้องติดตั้ง Flask
+
+---
+
 ## โครงสร้างโปรเจกต์
 
 ```text
@@ -142,12 +160,14 @@ Projectlab5/
 │   ├── bias.py             # Bisection solver, Q-point, region, residual, warnings
 │   ├── report.py           # รายงานข้อความ + CSV
 │   ├── plot.py             # กราฟ PNG (matplotlib Agg, headless)
+│   ├── web.py              # (ไม่บังคับ) หน้าเว็บ local ด้วย http.server
 │   └── cases.py            # validation J1–J7 (expected จากมือ)
 ├── tests/test_jfet.py      # unittest 15 เคส
 ├── docs/
 │   ├── ideas.md            # Before AI + AI Review R1–R14 + การตัดสินใจ
 │   ├── design.md           # FR/NFR/Acceptance/IO contract/architecture
-│   └── validation.md       # J1–J7 + การคำนวณมือ + ผลรันจริง
+│   ├── validation.md       # J1–J7 + การคำนวณมือ + ผลรันจริง
+│   └── submission.md       # checklist ส่งงาน Step 0–8 + URL/SHA
 └── outputs/                # report.txt, transfer_curve.csv, transfer_curve.png
 ```
 

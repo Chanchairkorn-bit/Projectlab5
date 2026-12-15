@@ -117,7 +117,21 @@ py run.py
 
 ---
 
-## 7. Rubric self-check
+## 7. เว็บ UI (ไม่บังคับ)
+
+Lab 05 ไม่ได้บังคับหน้าเว็บ — CLI คือสิ่งที่ใช้ให้คะแนน แต่มีหน้าเว็บ local ให้ดูผลแบบกราฟิก
+โดยใช้ `http.server` ของ Python มาตรฐาน (ไม่เพิ่ม dependency, ไม่ใช้ Flask)
+
+```powershell
+py run.py web --port 8000     # เปิด http://127.0.0.1:8000/
+```
+
+ทดสอบแล้ว: ค่าเริ่มต้น → SATURATION / I<sub>DQ</sub> 2 mA / V<sub>DSQ</sub> 9 V ·
+V<sub>DD</sub> = 6 V → OHMIC + W3 · V<sub>P</sub> = +2 V → HTTP 400 พร้อมข้อความ (ไม่ crash)
+
+---
+
+## 8. Rubric self-check
 
 | เกณฑ์ | คะแนนเต็ม | หลักฐาน |
 |---|---|---|

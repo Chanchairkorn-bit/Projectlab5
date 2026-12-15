@@ -149,6 +149,9 @@ ERROR: VGS = 1 V is > 0 V: forward gate bias is outside this lab's model
 | Residual | ดู `outputs/report.txt` | r₁ = 0 A, r₂ = 0 V, bracket width ≈ 9.1e-16 A |
 | ไฟล์ผลลัพธ์ | `py run.py` | ได้ `report.txt`, `transfer_curve.csv` (201 แถว), `transfer_curve.png` |
 | Automated tests | `py -m unittest discover -s tests` | `Ran 15 tests ... OK` |
+| เว็บ UI (ไม่บังคับ) | `py run.py web --port 8000` แล้ว POST `/solve` ด้วยค่าเริ่มต้น | HTTP 200 · SATURATION · I<sub>DQ</sub> = 2 mA · V<sub>DSQ</sub> = 9 V · กราฟฝังในหน้า |
+| เว็บ UI เคสเตือน | POST ค่า V<sub>DD</sub> = 6 V | HTTP 200 · OHMIC · มี W3 |
+| เว็บ UI เคสผิด | POST V<sub>P</sub> = +2 V | HTTP 400 · กล่องแจ้งข้อผิด · ไม่ crash |
 
 ---
 
