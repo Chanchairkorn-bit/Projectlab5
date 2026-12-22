@@ -114,6 +114,24 @@ Saturation        VDS ≥ VGS − VP  (JFET/d-MOS)  หรือ  VDS ≥ VGS �
 | **X3 — Input invalid (JFET V<sub>GG</sub> = +2 V)** | **กราฟ 2 แผงจาก CLI (`outputs/lab06/ee02.png`)** |
 | ![](docs/screenshots/web_invalid_jfet.jpeg) | ![](outputs/lab06/ee02.png) |
 
+### ไฟล์ Word: หลักฐานผลลัพธ์ตามตารางคอมเมนต์ (EE01–EE09)
+
+[`docs/Lab06_Evidence_Checklist.docx`](docs/Lab06_Evidence_Checklist.docx) — แคปผลจากเว็บแอปจริงรายข้อตามตารางคอมเมนต์ handout พร้อมระบุว่าแต่ละภาพคือข้อไหน (36 ภาพ, 34 หน้า)
+
+| ข้อ | เคส | ภาพที่ | ผลที่เห็น |
+|---|---|---|---|
+| ข้อ 1 | EE02 JFET self-bias | 1.1–1.3 | Shockley ∩ bias line ที่ Q(−2 V, 2 mA); drain load line ผ่าน Q(9 V, 2 mA) |
+| ข้อ 2 | EE03 JFET divider | 2.1–2.3 | V<sub>G</sub> = 3 V ≠ V<sub>GSQ</sub> = −1.127 V; root −8.873 V ถูก reject, −1.127 V accepted |
+| ข้อ 3 | EE04 d-MOSFET fixed | 3.1–3.3 | V<sub>GSQ</sub> = +1 V ทำงานได้, I<sub>DQ</sub> = 12.5 mA, MODEL_VALID + W2, W8 |
+| ข้อ 4 | EE06 d-MOSFET divider | 4.1–4.3 | V<sub>G</sub> = 3 V, V<sub>S</sub> = 2.2532 V → V<sub>GSQ</sub> = +0.7468 V; V<sub>DSQ</sub> = 7.1138 V → SATURATION (+W8) |
+| ข้อ 5 | EE07 e-MOSFET fixed | 5.1–5.6 | ID = K(V<sub>GS</sub> − V<sub>T</sub>)² = 1 mA/V²·(4 − 2)² = 4 mA; ลด V<sub>G</sub> = 1.5 V < V<sub>T</sub> → CUTOFF, I<sub>DQ</sub> = 0 |
+| ข้อ 6 | EE08 e-MOSFET divider | 6.1–6.3 | V<sub>G</sub> = 5 V, R<sub>S</sub> = 0.5 kΩ → V<sub>S</sub> = 1 V, V<sub>GSQ</sub> = 4 V, I<sub>DQ</sub> = 2 mA |
+| ข้อ 7 | EE09 e-MOSFET feedback | 7.1–7.3 | V<sub>G</sub> = V<sub>D</sub> = V<sub>GSQ</sub> = V<sub>DSQ</sub> = 4 V, I<sub>DQ</sub> = 4 mA (square-law ∩ feedback line) |
+| เพิ่มเติม | EE01 JFET fixed, EE05 d-MOSFET self | 8.1–8.3, 9.1–9.3 | เลือกค่าพร้อมเหตุผล: EE01 I<sub>DQ</sub> = 2 mA / V<sub>DSQ</sub> = 11 V; EE05 I<sub>DQ</sub> = 3.0557 mA / V<sub>GSQ</sub> = −1.5279 V |
+| ภาคผนวก ก | X1 (VDD 6 V), X3 (JFET V<sub>GG</sub> +2 V) | ก.1–ก.6 | REGION_FAIL (OHMIC) + W3; INPUT_INVALID + W7 |
+
+ภาพเต็มหน้าและภาพตัดเก็บที่ [`docs/evidence/lab06/`](docs/evidence/lab06/) (สร้างซ้ำได้ด้วย `build_evidence.py` + `build_docx.py` ในโฟลเดอร์เดียวกัน)
+
 ---
 
 # Lab 05 — JFET Analyzer (CLI)
@@ -299,6 +317,8 @@ Projectlab5/
 │   ├── design.md           # FR/NFR/Acceptance/IO contract/architecture (Lab 05 + §12 Lab 06)
 │   ├── validation.md       # J1–J7 + การคำนวณมือ + ผลรันจริง (Lab 05)
 │   ├── lab06-validation.md # EE01–EE09 + X1–X5 + คำนวณมือ + sensitivity + ER mapping (Lab 06)
+│   ├── Lab06_Evidence_Checklist.docx # หลักฐานแคปผลรายข้อตามคอมเมนต์ handout (EE01–EE09, 34 หน้า)
+│   ├── evidence/lab06/     # ภาพเต็มหน้า + ภาพตัด A/B/C + build_evidence.py + build_docx.py
 │   ├── screenshots/        # ภาพหน้าเว็บ Lab 06 (EE02, EE03, EE04, EE09, X1, X2)
 │   └── submission.md       # checklist ส่งงาน + URL/SHA
 ├── outputs/
