@@ -10,10 +10,13 @@ from __future__ import annotations
 CURRENT_UNITS = {"a": 1.0, "ma": 1e-3, "ua": 1e-6}
 VOLTAGE_UNITS = {"v": 1.0, "mv": 1e-3}
 RESISTANCE_UNITS = {"ohm": 1.0, "kohm": 1e3, "mohm": 1e6}
+#: e-MOSFET conduction parameter K, in A/V^2.
+GAIN_UNITS = {"a_per_v2": 1.0, "ma_per_v2": 1e-3}
 
 CURRENT_LABELS = {"a": "A", "ma": "mA", "ua": "uA"}
 VOLTAGE_LABELS = {"v": "V", "mv": "mV"}
 RESISTANCE_LABELS = {"ohm": "ohm", "kohm": "kohm", "mohm": "mohm"}
+GAIN_LABELS = {"a_per_v2": "A/V²", "ma_per_v2": "mA/V²"}
 
 
 class UnitError(ValueError):

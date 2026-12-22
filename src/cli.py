@@ -18,11 +18,25 @@ from pathlib import Path
 from . import __version__
 from .bias import solve
 from .cases import run_all
-from .jfet_model import JFET, ModelError
+from .ee_cases import CASES, run_all as run_ee, run_limits
+from .fet_device import DMOS, EMOS, JFET as FET_JFET, KINDS, FETDevice, ModelError
+from .fetbias import (
+    DIVIDER,
+    FEEDBACK,
+    FIXED,
+    METHODS,
+    SELF,
+    BiasSpec,
+    solve_q,
+)
+from .fetplot import save_qpoint_plot
+from .fetreport import build_report as build_fet_report
+from .jfet_model import JFET
 from .plot import save_transfer_plot
 from .report import build_report, write_transfer_csv
 from .units import (
     CURRENT_UNITS,
+    GAIN_UNITS,
     RESISTANCE_UNITS,
     VOLTAGE_UNITS,
     UnitError,
@@ -221,6 +235,84 @@ def _cmd_web(args: argparse.Namespace) -> int:
     return serve(host=args.host, port=args.port)
 
 
+def _cmd_fetweb(args: argparse.Namespace) -> int:
+    from .fetweb import serve
+
+    return serve(host=args.host, port=args.port)
+
+
+def _cmd_ee(args: argparse.Namespace) -> int:
+    cases = run_ee()
+    limits = run_limits()
+    print("=" * 100)
+    print(" Lab 06 validation  EE01-EE09  (expected = hand calculation, observed = this program)")
+    print("=" * 100)
+    for case in cases:
+        print()
+        print(f"[{case.case_id}] {case.name}")
+        print(f"  given    : {case.given}")
+        print(f"  expected : {case.expected}")
+        print(f"  observed : {case.observed}")
+        print(f"  result   : {'PASS' if case.passed else 'FAIL'}")
+    print()
+    print("-" * 100)
+    print(" Model-limit cases (ER-02): the program must refuse, not fudge")
+    print("-" * 100)
+    for case in limits:
+        print()
+        print(f"[{case.case_id}] {case.name}")
+        print(f"  given    : {case.given}")
+        print(f"  expected : {case.expected}")
+        print(f"  observed : {case.observed}")
+        print(f"  result   : {'PASS' if case.passed else 'FAIL'}")
+    passed = sum(1 for c in cases if c.passed)
+    passed_limits = sum(1 for c in limits if c.passed)
+    print()
+    print("-" * 100)
+    print(f" EE cases: {passed}/{len(cases)} PASS   |   limit cases: {passed_limits}/{len(limits)} PASS")
+    ok = passed == len(cases) and passed_limits == len(limits)
+    return 0 if ok else 1
+
+
+def _cmd_fet(args: argparse.Namespace) -> int:
+    if args.device in (FET_JFET, DMOS):
+        device = FETDevice(
+            kind=args.device,
+            idss=to_si(args.idss, args.idss_unit, CURRENT_UNITS, "IDSS"),
+            vp=to_si(args.vp, args.vp_unit, VOLTAGE_UNITS, "VP"),
+        )
+    else:
+        device = FETDevice(
+            kind=EMOS,
+            vt=to_si(args.vt, args.vt_unit, VOLTAGE_UNITS, "VT"),
+            k=to_si(args.k, args.k_unit, GAIN_UNITS, "K"),
+        )
+
+    spec = BiasSpec(
+        method=args.bias,
+        vdd=to_si(args.vdd, args.vdd_unit, VOLTAGE_UNITS, "VDD"),
+        rd=to_si(args.rd, args.rd_unit, RESISTANCE_UNITS, "RD"),
+        rs=to_si(args.rs, args.rs_unit, RESISTANCE_UNITS, "RS"),
+        rg=to_si(args.rg, args.rg_unit, RESISTANCE_UNITS, "RG"),
+        r1=to_si(args.r1, args.r1_unit, RESISTANCE_UNITS, "R1"),
+        r2=to_si(args.r2, args.r2_unit, RESISTANCE_UNITS, "R2"),
+        vgg=to_si(args.vgg, args.vgg_unit, VOLTAGE_UNITS, "VGG"),
+    )
+    point = solve_q(device, spec)
+
+    outdir = Path(args.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    plot_path = outdir / f"{args.device}_{args.bias}.png"
+    report_path = outdir / f"{args.device}_{args.bias}.txt"
+    files = [plot_path] if not args.no_plot else []
+    report = build_fet_report(point, files=files)
+    print(report)
+    report_path.write_text(report, encoding="utf-8")
+    if not args.no_plot:
+        save_qpoint_plot(point=point, path=plot_path)
+    return 0
+
+
 def _cmd_selftest(args: argparse.Namespace) -> int:
     cases = run_all()
     print("=" * 82)
@@ -244,8 +336,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="run.py",
         description=(
-            "N-channel JFET DC analyzer: Shockley transfer characteristic and "
-            "self-bias / fixed gate-bias Q-point (ENG29 2121 Lab 05)."
+            "ENG29 2121 FET analyzer. Lab 05: N-channel JFET Shockley transfer and "
+            "self-bias / fixed gate-bias Q-point (bias, transfer, selftest, web). "
+            "Lab 06: JFET / d-MOSFET / e-MOSFET bias and Q-point analysis with graphs "
+            "(fet, ee, fetweb)."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -310,6 +404,60 @@ def build_parser() -> argparse.ArgumentParser:
     web.add_argument("--host", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
     web.add_argument("--port", type=int, default=8000, help="TCP port (default: 8000)")
     web.set_defaults(func=_cmd_web)
+
+    # ------------------------------------------------------------------ Lab 06
+    fet = subparsers.add_parser(
+        "fet",
+        help="Lab 06: solve any of the 9 FET bias cases (CLI)",
+        description=(
+            "Solve the DC operating point for a JFET, d-MOSFET or e-MOSFET in fixed, "
+            "self, voltage-divider or drain-feedback bias."
+        ),
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    fet.add_argument("--device", choices=list(KINDS), default="jfet", help="FET family")
+    fet.add_argument("--bias", choices=list(METHODS), default="self", help="bias method")
+    fet.add_argument("--vdd", type=float, default=15.0)
+    fet.add_argument("--vdd-unit", choices=VOLTAGE_CHOICES, default="v")
+    fet.add_argument("--rd", type=float, default=2.0)
+    fet.add_argument("--rd-unit", choices=RESISTANCE_CHOICES, default="kohm")
+    fet.add_argument("--rs", type=float, default=1.0)
+    fet.add_argument("--rs-unit", choices=RESISTANCE_CHOICES, default="kohm")
+    fet.add_argument("--rg", type=float, default=1.0)
+    fet.add_argument("--rg-unit", choices=RESISTANCE_CHOICES, default="mohm")
+    fet.add_argument("--r1", type=float, default=400.0)
+    fet.add_argument("--r1-unit", choices=RESISTANCE_CHOICES, default="kohm")
+    fet.add_argument("--r2", type=float, default=100.0)
+    fet.add_argument("--r2-unit", choices=RESISTANCE_CHOICES, default="kohm")
+    fet.add_argument("--vgg", type=float, default=0.0, help="signed gate supply (fixed bias)")
+    fet.add_argument("--vgg-unit", choices=VOLTAGE_CHOICES, default="v")
+    fet.add_argument("--idss", type=float, default=8.0, help="JFET / d-MOSFET IDSS")
+    fet.add_argument("--idss-unit", choices=CURRENT_CHOICES, default="ma")
+    fet.add_argument("--vp", type=float, default=-4.0, help="JFET / d-MOSFET pinch-off (must be < 0)")
+    fet.add_argument("--vp-unit", choices=VOLTAGE_CHOICES, default="v")
+    fet.add_argument("--vt", type=float, default=2.0, help="e-MOSFET threshold")
+    fet.add_argument("--vt-unit", choices=VOLTAGE_CHOICES, default="v")
+    fet.add_argument("--k", type=float, default=1.0, help="e-MOSFET conduction parameter K")
+    fet.add_argument("--k-unit", choices=["ma_per_v2", "a_per_v2"], default="ma_per_v2")
+    fet.add_argument("--outdir", default="outputs/lab06", help="output folder")
+    fet.add_argument("--no-plot", action="store_true", help="skip the PNG graphs")
+    fet.set_defaults(func=_cmd_fet)
+
+    ee = subparsers.add_parser(
+        "ee",
+        help="Lab 06: run the EE01-EE09 reference cases + model-limit cases",
+        description="Run the 9 required device/bias cases against hand calculations.",
+    )
+    ee.set_defaults(func=_cmd_ee)
+
+    fetweb = subparsers.add_parser(
+        "fetweb",
+        help="Lab 06: start the web UI (port 8001)",
+        description="Serve the Lab 06 FET Bias & Q-Point Analyzer web UI (standard library only).",
+    )
+    fetweb.add_argument("--host", default="127.0.0.1")
+    fetweb.add_argument("--port", type=int, default=8001)
+    fetweb.set_defaults(func=_cmd_fetweb)
 
     return parser
 

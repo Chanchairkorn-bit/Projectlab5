@@ -127,3 +127,49 @@ Scope ชัดเจนและเหมาะกับเวลา 180 นา
 - **R8–R12:** ☑ ยอมรับ ☐ ปฏิเสธ — เหตุผล: 201 จุด + CSV + กราฟ PNG + CLI (argparse) ตรงกับ scope ของใบงาน (ไม่ใช้ Flask) และผูก Acceptance Criteria กับ J1–J6 เพื่อตรวจย้อนกลับได้
 - **R13:** ☑ ยอมรับ ☐ ปฏิเสธ — เหตุผล: ต้องการให้โปรแกรมวิเคราะห์โจทย์วงจร Fixed Gate Bias ที่ใช้ในห้องเรียนได้ด้วย สมการ V<sub>GS</sub> = −V<sub>GG</sub> − I<sub>D</sub>R<sub>S</sub> ครอบทั้ง Self-Bias และ Fixed Gate Bias ในโค้ดชุดเดียว โดย V<sub>GG</sub> = 0 ยังเป็นค่าเริ่มต้นตามใบงาน
 - **R14:** ☑ ยอมรับ ☐ ปฏิเสธ — เหตุผล: โจทย์ในภาพเป็นตัวอย่างจริงที่จุดทำงานหลุดย่าน Saturation จึงเหมาะเป็นหลักฐานว่าโปรแกรมตรวจ V<sub>DS</sub> ≥ V<sub>GS</sub> − V<sub>P</sub> ได้จริง ไม่ใช่แค่คำนวณตัวเลข
+
+---
+
+# Lab 06 — FET Bias & Q-Point Analyzer (Web UI)
+
+> วันที่: 22/12/2026 · ต่อยอดจาก Lab 05 ใน repo เดิม (`Projectlab5`)
+
+## Before AI — คิดเองก่อน
+
+**ผู้ใช้:** นักศึกษา ENG29 2121 ที่ต้องทำการบ้าน/สอบ FET bias (และอาจารย์ที่ตรวจว่าคำตอบสมเหตุสมผล)
+
+**ปัญหาที่เจอตอนทำมือ:**
+1. ต้องจำว่า FET ต่างตระกูลใช้คนละสมการ — JFET/d-MOSFET ใช้ Shockley (I<sub>DSS</sub>, V<sub>P</sub>) แต่ e-MOSFET ใช้ I<sub>D</sub> = K(V<sub>GS</sub> − V<sub>T</sub>)²
+2. แก้สมการกำลังสองได้ 2 ราก แล้วเลือกไม่ถูกว่ารากไหนใช้ได้ (EE03 ได้ −1.127 V กับ −8.873 V)
+3. ตรวจย่าน Saturation/Ohmic/Cutoff เองยาก โดยเฉพาะ divider ที่ V<sub>G</sub> กับ V<sub>GSQ</sub> คนละค่า
+4. ไม่เห็นภาพว่า Q-point อยู่ตรงไหนบนกราฟ และไม่รู้ว่าถ้าเปลี่ยน R<sub>S</sub>/V<sub>DD</sub> แล้ว Q ขยับแค่ไหน
+
+**Input ที่ต้องรับ (พร้อมหน่วย):** FET family, bias method, V<sub>DD</sub>, R<sub>D</sub>, R<sub>S</sub>, R<sub>G</sub>, R1, R2, V<sub>GG</sub>, I<sub>DSS</sub>, V<sub>P</sub>, V<sub>T</sub>, K
+
+**Output ที่ต้องเห็น:**
+- ตัวเลข: I<sub>DQ</sub>, V<sub>GSQ</sub>, V<sub>DSQ</sub>, V<sub>G</sub>, V<sub>S</sub>, V<sub>D</sub>, สถานะย่าน, คำเตือน
+- เหตุผล: สมการที่ใช้, การแทนค่า, รากที่รับ/ทิ้งพร้อมเหตุผล
+- กราฟ: transfer × bias line (V<sub>GS</sub>–I<sub>D</sub>) และ DC load line (V<sub>DS</sub>–I<sub>D</sub>)
+- การทดลอง: sweep พารามิเตอร์ ±20 % แล้วเห็น Q ขยับ
+
+**ข้อจำกัดที่รับรู้:** ไม่ตรวจกับอุปกรณ์จริง, ไม่รวม AC/ความถี่/อุณหภูมิ, d-MOSFET V<sub>GS</sub> > 0.5 V มี gate current จริง, e-MOSFET self-bias ไม่ typical
+
+## AI Review — ข้อเสนอของ AI และการตัดสินใจของนักศึกษา
+
+| # | ข้อเสนอ | การตัดสินใจ |
+|---|---|---|
+| R15 | ทำเว็บหน้าเดียวกับ Lab 05 (`http.server`) ไม่ใช้ Flask/JS framework | ☑ ยอมรับ — ได้ dependency เท่าเดิม และส่งงานได้ทันที |
+| R16 | แก้ solver เป็น bisection บน V<sub>GS</sub> ภายใน gate window ของอุปกรณ์ | ☑ ยอมรับ — EE03 divider ให้ V<sub>G</sub> = 3 V แต่ V<sub>GSQ</sub> = −1.127 V; bisection จัดการได้ทุกตระกูลและมีรากเดียว |
+| R17 | เก็บราก quadratic ทั้งสองไว้แสดงในตาราง accepted/rejected พร้อมเหตุผล | ☑ ยอมรับ — ตอบ ER-06 และกันข้อผิดพลาดยอดฮิต (เลือกรากรากที่สอง) |
+| R18 | fixed/feedback บังคับ R<sub>S</sub> = 0 และซ่อนช่อง R<sub>S</sub> | ☑ ยอมรับ — ตรงกับวงจรในใบงาน ไม่ให้ผู้ใช้กรอกค่าที่ไม่มีความหมาย |
+| R19 | d-MOSFET ใช้ Shockley แต่เตือน W8 ถ้า V<sub>GSQ</sub> > 0.5 V | ☑ ยอมรับ — ใบงานให้ V<sub>GS</sub> บวกได้สำหรับ d-MOSFET แต่ต้องไม่ปิดบังข้อจำกัดจริง |
+| R20 | ใช้ matplotlib สร้าง PNG ฝัง base64 ในหน้าเว็บ | ☑ ยอมรับ — ได้กราฟคุณภาพเดียวกับ CLI และไม่ต้องใช้ JS chart library |
+| R21 | sweep แสดงเป็นตาราง 5 แถว + กราฟ และ default ตามวิธีไบแอส (RS/VGG/VDD) | ☑ ยอมรับ — เห็น Q ขยับชัดที่สุด |
+| R22 | ไม่ทำ sweep ของ R1/R2 ในรอบนี้ | ☑ ยอมรับ — sweep ที่มี (VDD, RD, RS, VGG, IDSS, VP, VT, K) เพียงพอต่อใบงาน และลดความซับซ้อนของฟอร์ม |
+| R23 | ใช้ `QPoint` เดียวกันสร้างทั้ง HTML, PNG และ CLI text | ☑ ยอมรับ — ตอบ ER-03 โดยโครงสร้าง ไม่ต้องอาศัยวินัยคนเขียน |
+
+## สรุปการตัดสินใจหลัก
+
+- **แยกไฟล์ใหม่ทั้งหมดสำหรับ Lab 06** (`fet_device.py`, `fetbias.py`, `ee_cases.py`, `fetplot.py`, `schematic.py`, `fetreport.py`, `fetweb.py`) ไม่แตะของ Lab 05 → `selftest` 7/7 และ `web` port 8000 ยังทำงานเดิม
+- **เว็บเพื่อความเข้าใจ ไม่ใช่ความสวย:** หน้าเดียวมี schematic → ฟอร์ม → กราฟ → Q-point/สถานะ → ขั้นตอน/ราก → คำเตือน → sweep (ER-05)
+- **ไม่ยืนยัน Q-point เมื่อโมเดลไม่ครอบคลุม:** ใช้ badge `REGION_FAIL` / `CUTOFF` / `INPUT_INVALID` / `NO_ROOT` + verdict + warning (ER-02)

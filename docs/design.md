@@ -274,3 +274,136 @@ V<sub>GG</sub> ≥ 0, R<sub>S</sub> ≥ 0 และ f(0) > 0, f(I<sub>DSS</sub>)
 > ชื่อ: นาย ชาญไชยกรณ์ คานกลาง  วันที่: 15/12/2026
 >
 > _(นักศึกษาเซ็น/ยืนยันด้วยตนเองหลังอ่าน FR, NFR, Acceptance Criteria และ I/O Contract ข้างต้น)_
+
+---
+
+# 12. Lab 06 extension — FET Bias & Q-Point Analyzer (Web UI)
+
+> วันที่: 22/12/2026 · ต่อยอดจาก Lab 05 ใน repo เดิม · ของเดิมทั้งหมด (CLI, `selftest`, `web` port 8000) คงไว้ไม่เปลี่ยนพฤติกรรม
+
+## 12.1 Problem
+
+นักศึกษาต้องวิเคราะห์ DC operating point ของ FET หลายตระกูลและหลายวิธีไบแอสด้วยมือทุกครั้ง ซึ่งพลาดง่าย 3 จุด:
+(1) ใช้สมการผิดตระกูล (JFET/d-MOSFET ใช้ Shockley แต่ e-MOSFET ใช้ threshold law),
+(2) เลือกรากกำลังสองผิดราก (เช่น EE03 ได้ราก −8.87 V ที่อยู่นอกขอบเขต),
+(3) รายงาน Q-point ทั้งที่ V<sub>DS</sub> ต่ำกว่า V<sub>DS(sat)</sub> (ohmic) หรืออุปกรณ์ cutoff
+จึงต้องมี Web UI ที่คำนวณจากสมการจริง วาดกราฟให้เห็นความหมาย และปฏิเสธเมื่อแบบจำลองไม่ครอบคลุม
+
+## 12.2 Scope
+
+- **ในขอบเขต:** N-channel DC, 3 ตระกูล (JFET, d-MOSFET, e-MOSFET) × 4 วิธีไบแอส (fixed, self, divider, feedback) = 9 เคส EE01–EE09, กราฟ 2 แผง, node voltages, สถานะ/คำเตือน, รากที่รับ/ทิ้ง, parameter sweep ±20 %, schematic SVG, หน้าเว็บ local (stdlib)
+- **นอกขอบเขต:** AC/small-signal, ความถี่, อุณหภูมิ, P-channel, breakdown, channel-length modulation, การวัดจริง, ระบบ multi-user/ฐานข้อมูล
+
+## 12.3 Functional requirements (FR)
+
+| ID | ข้อกำหนด |
+|---|---|
+| F6-1 | รับ input: FET family, bias method, VDD, RD, RS, RG, R1, R2, VGG, IDSS, VP, VT, K พร้อมหน่วยแยกทุกช่อง |
+| F6-2 | แสดงเฉพาะช่องที่มีในวงจรจริง (fixed/feedback ไม่มี RS; divider มี R1/R2; JFET/d-MOS แสดง IDSS/VP; e-MOS แสดง VT/K) |
+| F6-3 | แก้ค่าใด ๆ แล้ว re-solve ทันทีโดยไม่ต้องสร้างเคสใหม่ |
+| F6-4 | คำนวณ IDQ, VGSQ, VDSQ, VG, VS, VD, VDS(sat,min) + residual |
+| F6-5 | แสดงขั้นตอนการแทนค่าและตารางราก accepted/rejected พร้อมเหตุผล |
+| F6-6 | ตรวจย่าน Saturation/Ohmic/Cutoff/Input invalid/No root และออก warning W1–W10 |
+| F6-7 | วาดกราฟ 2 แผงจาก Q-point เดียวกัน: (A) transfer × bias line, (B) load line + saturation boundary |
+| F6-8 | Parameter sweep ±20 % (5 ค่า) พร้อมตาราง + กราฟ |
+| F6-9 | Schematic SVG ตามตระกูลอุปกรณ์และวิธีไบแอส |
+| F6-10 | ปุ่ม EE01–EE09 เรียกเคสตามใบงาน; CLI `fet` / `ee`; `selftest` และ `web` ของ Lab 05 ยังทำงาน |
+| F6-11 | หน้าเว็บอธิบายเหตุผล (verdict, root reason, hint เรื่อง RG/divider) |
+
+## 12.4 Non-functional requirements (NFR)
+
+| ID | ข้อกำหนด |
+|---|---|
+| N6-1 | Python standard library สำหรับเว็บ (ไม่เพิ่ม Flask/JS framework); dependency เดียวคือ matplotlib ที่มีอยู่แล้ว |
+| N6-2 | ตัวเลขทุกจุดในหน้าเว็บ/กราฟมาจาก object `QPoint` เดียวกัน (ER-03) |
+| N6-3 | Residual ของสมการอุปกรณ์และไบแอส < 1e-12 |
+| N6-4 | ข้อผิดพลาดอินพุต → HTTP 400 + ข้อความที่อ่านเข้าใจ ไม่มี traceback |
+| N6-5 | หน้าเว็บ render เสร็จภายในไม่กี่วินาทีในเครื่อง local (matplotlib Agg headless) |
+| N6-6 | โค้ดแยกโมดูลตามหน้าที่ ทดสอบอัตโนมัติได้ |
+
+## 12.5 Acceptance criteria (AC)
+
+| ID | เกณฑ์ | หลักฐาน |
+|---|---|---|
+| A6-1 | EE01–EE09 ครบและ PASS ทั้ง 9 | `py run.py ee`, `tests/test_fet.py::ReferenceCaseTests` |
+| A6-2 | X1–X5 (cutoff / input invalid / ohmic / rejected root / no bias) ถูกปฏิเสธหรือเตือน ไม่ยืนยัน Q-point | `run_limits()`, badge บนหน้าเว็บ |
+| A6-3 | กราฟ 2 แผงมีจุด Q ตรงกับตัวเลข และไม่เอา Shockley ไปทับ load line | `src/fetplot.py`, `outputs/lab06/*.png` |
+| A6-4 | Sweep เปลี่ยน Q-point จริงและสถานะต่อแถวถูกต้อง | หน้าเว็บส่วน 6, §6 `lab06-validation.md` |
+| A6-5 | อินพุตผิด (เช่น VP = +2 V) → HTTP 400 + ข้อความ ไม่ crash | `tests/test_fet.py::WebLogicTests::test_bad_input_returns_400` |
+| A6-6 | Lab 05 ไม่เสียหาย (selftest 7/7 + unittest 15 เดิม + `web` port 8000) | `py run.py selftest`, `py -m unittest`, `py run.py web --port 8000` |
+
+## 12.6 I/O contract (Lab 06)
+
+| Input | หน่วยที่รับ | เงื่อนไข |
+|---|---|---|
+| `device` | `jfet` / `dmos` / `emos` | ต้องเป็นหนึ่งในสาม |
+| `method` | `fixed` / `self` / `divider` / `feedback` | e-MOS self อนุญาตแต่เตือน W9 |
+| VDD | V, mV | > 0 |
+| RD | kohm, ohm | ≥ 0 (feedback ต้อง > 0) |
+| RS | kohm, ohm | ≥ 0 (self ต้อง > 0); fixed/feedback = 0 เสมอ |
+| RG | mohm, kohm, ohm | ≥ 0; ไม่มีผล DC |
+| R1, R2 | kohm, ohm | > 0 เมื่อ divider |
+| VGG | V, mV | มีเครื่องหมาย (JFET ต้อง ≤ 0) |
+| IDSS | mA, A, uA | > 0 (JFET/d-MOS) |
+| VP | V, mV | < 0 (JFET/d-MOS) |
+| VT | V, mV | ≥ 0 (e-MOS) |
+| K | mA/V², A/V² | > 0 (e-MOS) |
+
+Output ต่อการ solve: `status` (`saturation`/`ohmic`/`cutoff`/`invalid`/`no_root`), `status_short` (`MODEL_VALID`/`REGION_FAIL`/`CUTOFF`/`INPUT_INVALID`/`NO_ROOT`), `model_applicable`, `idq` (mA แสดงผล), `vgsq`, `vdsq`, `vg`, `vs`, `vd`, `vds_sat_min`, `a`, `b`, `residual_device`, `residual_bias`, `iterations`, `roots[]`, `warnings[]`, `steps()`, และกราฟ PNG ที่สร้างจาก object นี้
+
+## 12.7 Architecture / data flow (Lab 06)
+
+```text
+FETDevice (fet_device.py)            BiasSpec (fetbias.py)
+  id_at(VGS), gate_window()            a = VGS(ID=0), b = V per A
+  vds_sat(VGS), transfer_table()       VGS = A - B*ID  (4 วิธีลดรูปเป็นเส้นเดียว)
+        \                                  /
+         +------------ solve_q() ----------+        (bisection on VGS: g(VGS) = VGS + B*ID(VGS) - A)
+                          |
+                       QPoint
+        +-----------------+------------------+------------------+-----------------+
+        |                 |                  |                  |                 |
+   fetplot.save_*    fetreport.build   schematic.build_svg  fetweb HTML      ee_cases (EE01-09, X1-X5)
+   (PNG 2 panels)    (CLI text)       (SVG 12 combos)      (HTML page)      (validation table)
+```
+
+- **`fet_device.py`** — 3 ตระกูลในคลาสเดียว: `id_at`, `gate_window`, `vds_sat`, `transfer_table`, `cutoff_note`, ป้ายชื่อ; ตรวจ VP < 0, IDSS > 0, K > 0, VT ≥ 0, JFET VGS > 0 → `ModelError`
+- **`fetbias.py`** — `BiasSpec` (ตรวจ RD/RS/R1/R2/RG และเงื่อนไข self/feedback), `analytic_roots` (คำนวณราก quadratic ทั้งสองเพื่อรายงานรากที่ถูกทิ้ง), `solve_q` (bisection บน VGS + สถานะ + warning W1–W10), `sweep`
+- **`ee_cases.py`** — 9 เคสตามใบงาน + 5 limit cases
+- **`fetplot.py`** — `save_qpoint_plot` (2 แผง), `save_sweep_plot`
+- **`schematic.py`** — `build_svg(kind, method, vdd_text)` 12 แบบ
+- **`fetweb.py`** — `ThreadingHTTPServer`, GET `/` (EE02), GET `/health`, POST `/solve`; `_parse()` แปลงหน่วย → SI; `_solve_form()` สร้างหน้า
+- **`cli.py`** — เพิ่ม `fet`, `ee`, `fetweb`; ของเดิม `bias`, `transfer`, `selftest`, `web` ไม่แตะ
+
+## 12.8 Key design decisions (Lab 06)
+
+| ID | การตัดสินใจ | เหตุผล |
+|---|---|---|
+| D6-1 | ลดรูป bias ทุกวิธีเป็น VGS = A − B·ID | โค้ดแก้จุดเดียว ครอบ 4 วิธี และตรวจ A/B ต่อวิธีได้ตรง ๆ |
+| D6-2 | Bisection บน VGS ในช่วง gate window แทนการแก้ quadratic ตรง ๆ | ฟังก์ชันเพิ่มอย่างเดียว → มีรากเดียวในช่วงที่โมเดลใช้ได้; quadratic แยกไว้แค่รายงานรากที่ถูกทิ้ง |
+| D6-3 | fixed/feedback บังคับ RS = 0 และซ่อนช่อง | ตรงกับใบงาน (source grounded) กันผู้ใช้กรอกค่าที่ไม่มีความหมาย |
+| D6-4 | d-MOSFET ใช้สมการเดียวกับ JFET แต่ขยาย gate window ถึง −VP และเตือน W8 เมื่อ VGS > 0.5 V | รองรับ VGS บวกตามใบงาน EE04/EE06 โดยไม่ซ่อนข้อจำกัดทางกายภาพ |
+| D6-5 | e-MOSFET ใช้ K เป็น A/V² ภายใน (รับ mA/V² ที่ UI) | หน่วย SI ภายในเหมือน Lab 05 |
+| D6-6 | กราฟ 2 แผงคนละระนาบ (VGS–ID และ VDS–ID) | หลีกเลี่ยงการเอา Shockley ไปทับ load line ตาม ER-04 |
+| D6-7 | `QPoint` เดียวสร้างทั้ง HTML, PNG, CLI text | ตัวเลข/กราฟ/สถานะไม่ขัดกัน (ER-03) |
+| D6-8 | สถานะ 5 แบบ + `model_applicable` + warnings W1–W10 | ER-02 ตรวจได้ด้วย test และตา |
+| D6-9 | เว็บใช้ `http.server` + HTML server-rendered + inline SVG + base64 PNG | ไม่เพิ่ม dependency, debug ง่าย, ทำงานได้โดยไม่ต้องใช้ JS |
+| D6-10 | sweep เฉพาะพารามิเตอร์ที่มีในวงจร และ default = RS (self) / VGG (fixed) / VDD | ให้เห็นการขยับของ Q-point ทันที |
+
+## 12.9 Risks (Lab 06)
+
+| ความเสี่ยง | มาตรการ |
+|---|---|
+| ผู้ใช้กรอก VGS บวกให้ JFET | ตรวจก่อนคำนวณ → `INPUT_INVALID` + W7 + step box แจ้งเหตุผล |
+| ผู้ใช้เชื่อ IDQ ในย่าน ohmic | `REGION_FAIL` + W3 + verdict "cannot confirm a Q-point" + แรเงา Ohmic บนกราฟ |
+| รากที่สองถูกนำไปใช้ | bisection บน VGS ภายใน window + ตาราง root แสดงรากที่ถูกทิ้งพร้อมเหตุผล |
+| ตัวเลขบนหน้าเว็บกับกราฟไม่ตรงกัน | สร้างทั้งคู่จาก `QPoint` เดียวกัน + residual < 1e-12 + unittest |
+| แก้โค้ด Lab 06 แล้วกระทบ Lab 05 | แยกโมดูลใหม่ทั้งหมด; `py run.py selftest` 7/7 + unittest เดิม 15 เคสยังผ่าน |
+
+## 12.10 Approval (Lab 06)
+
+> **Design reviewed and approved by me**
+>
+> ชื่อ: นาย ชาญไชยกรณ์ คานกลาง  วันที่: 22/12/2026
+>
+> _(นักศึกษาเซ็น/ยืนยันด้วยตนเองหลังอ่าน FR, NFR, Acceptance Criteria และ I/O Contract ของ Lab 06 ข้างต้น)_

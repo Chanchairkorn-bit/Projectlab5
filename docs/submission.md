@@ -140,3 +140,70 @@ V<sub>DD</sub> = 6 V → OHMIC + W3 · V<sub>P</sub> = +2 V → HTTP 400 พร�
 | Python Transfer + Self-Bias ที่รันได้ | 3 | `src/jfet_model.py`, `src/bias.py`, `outputs/` |
 | Engineering Verification | 2 | `docs/validation.md` (J1–J7 + มือ) |
 | GitHub / README / รันซ้ำได้ | 1 | README + `selftest` 7/7 + unittest 15 OK |
+
+---
+
+# Lab 06 — Submission (FET Bias & Q-Point Analyzer Web UI)
+
+> **ชื่อ-นามสกุล:** นาย ชาญไชยกรณ์ คานกลาง
+> **รายวิชา:** ENG29 2121 Computer Programming for Electrical Engineers
+> **งาน:** Individual Project — Web UI วิเคราะห์ FET 3 ตระกูล × วิธีไบแอส (EE01–EE09)
+> **วันที่:** 22/12/2026
+> **ต่อยอดจาก:** repo เดิม `Projectlab5` (Lab 05 ยังรันได้ทั้งหมด ไม่มีการเปลี่ยนพฤติกรรม)
+
+## 1. ข้อมูลส่งงาน
+
+```text
+Repository : https://github.com/Chanchairkorn-bit/Projectlab5
+Branch     : main
+Commit SHA : git rev-parse HEAD   (ค่าที่ commit Lab 06)
+```
+
+## 2. วิธีรัน
+
+```powershell
+py -m pip install -r requirements.txt
+py run.py fetweb --port 8001        # Web UI  ->  http://127.0.0.1:8001/
+py run.py ee                        # EE01–EE09: 9/9 PASS | limit cases X1–X5: 5/5 PASS
+py -m unittest discover -s tests    # 40 tests OK
+py run.py selftest                  # Lab 05: 7/7 PASS (ยังใช้ได้เหมือนเดิม)
+py run.py web --port 8000           # Lab 05 web (ยังใช้ได้เหมือนเดิม)
+```
+
+## 3. หลักฐานตาม rubric (10 คะแนน)
+
+| เกณฑ์ | คะแนน | หลักฐาน |
+|---|---|---|
+| Coverage: ครบ EE01–EE09 (3 ตระกูล × 4 วิธี) | 2 | ตาราง coverage ใน `docs/lab06-validation.md` §2; ปุ่ม EE01–EE09 บนหน้าเว็บ; `py run.py ee` → 9/9 PASS; `tests/test_fet.py::ReferenceCaseTests` |
+| Q-point equations & units: สมการ, หน่วย, ราก, node voltages | 3 | `src/fetbias.py` (`steps()`, `analytic_roots()`, root table ในหน้าเว็บ); §3 คำนวณมือ 6 ตัวอย่าง (EE02, EE03, EE04, EE06, EE08, EE09); ทุกช่องกรอกมีหน่วยแยก, ทุก output มีหน่วย, ระบุโวลต์เทียบกราวด์; residual < 1e-12 |
+| Engineering graphs | 2 | `src/fetplot.py`: แผง A transfer × bias line, แผง B DC load line + saturation boundary + ohmic shading; Q-point จาก `QPoint` จริง; ไฟล์ `outputs/lab06/ee01–ee09.png`; ภาพหน้าเว็บ `docs/screenshots/` |
+| Parameter study & model validity | 2 | หน้าเว็บส่วน 6: sweep ±20 % + กราฟ (EE02 R<sub>S</sub>, EE03 V<sub>DD</sub>, EE04 V<sub>GG</sub>, EE09 V<sub>DD</sub>); X1 OHMIC+W3, X2 CUTOFF, X3 INPUT INVALID+W7, X4 รากที่ถูกทิ้ง, X5 W1; `model_applicable` False เมื่อไม่ covered |
+| Demonstration & explanation | 1 | หน้าเว็บอธิบายครบ: schematic + สมการ + การแทนค่า + root table + verdict + warning + sweep; ER-05/ER-06 |
+
+## 4. ภาพหลักฐานหน้าเว็บ
+
+| เคส | ไฟล์ |
+|---|---|
+| EE02 JFET self-bias (หน้าเริ่มต้น) | `docs/screenshots/web_ee02_self_jfet.jpeg` |
+| EE03 JFET divider | `docs/screenshots/web_ee03_divider_jfet.jpeg` |
+| EE04 d-MOSFET fixed (V<sub>GS</sub> > 0) | `docs/screenshots/web_ee04_fixed_dmos.jpeg` |
+| EE09 e-MOSFET feedback | `docs/screenshots/web_ee09_feedback_emos.jpeg` |
+| X1 region fail (VDD 6 V) | `docs/screenshots/web_ohmic_vdd6.jpeg` |
+| X2 cutoff (e-MOSFET V<sub>G</sub> < V<sub>T</sub>) | `docs/screenshots/web_cutoff_emos.jpeg` |
+| X3 input invalid (JFET V<sub>GG</sub> = +2 V) | `docs/screenshots/web_invalid_jfet.jpeg` |
+
+## 5. สิ่งที่ตรวจแล้วบนหน้าเว็บ
+
+| รายการ | ผล |
+|---|---|
+| GET `/` → EE02 | HTTP 200 · MODEL_VALID · 2 mA / −2 V / 9 V · กราฟ + schematic + root table |
+| ปุ่ม EE01–EE09 ทั้ง 9 ปุ่ม | HTTP 200 · MODEL_VALID ทุกเคส ตรงกับตาราง EE |
+| ฟอร์ม fixed (JFET) กรอก RS = 5 kΩ มาด้วย | RS ถูกเพิกเฉย (ซ่อนช่อง + บังคับ 0) → VS = 0 V, I<sub>DQ</sub> = 2 mA |
+| ฟอร์ม feedback | ไม่มีช่อง RS, มี RG (IG = 0) |
+| e-MOSFET fixed V<sub>G</sub> = 1.5 V | HTTP 200 · badge `CUTOFF` · I<sub>DQ</sub> = 0 mA · ไม่มีจุด Q บนกราฟ |
+| JFET fixed V<sub>GG</sub> = +2 V | HTTP 200 · badge `INPUT_INVALID` · W7 · step box แจ้งว่าไม่คำนวณ Q-point |
+| JFET self V<sub>DD</sub> = 6 V | HTTP 200 · badge `REGION_FAIL` · W3 · verdict "cannot confirm a Q-point" |
+| VP = +2 V | HTTP 400 · กล่องแจ้งข้อผิด · ไม่ crash |
+| Sweep RS (self), VGG (fixed), VDD ฯลฯ | ตาราง 5 แถว + กราฟ · แถว base มีเครื่องหมาย "current" · สถานะต่อแถวถูกต้อง |
+| `/health` | 200 ok |
+| Lab 05 web (port 8000) | ยังทำงานเหมือนเดิม
